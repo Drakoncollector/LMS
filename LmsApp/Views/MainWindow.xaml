@@ -1,0 +1,15 @@
+<Window x:Class="LmsApp.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="LMS — учебная платформа" Height="700" Width="1100">
+    <DockPanel>
+        <Border DockPanel.Dock="Top" Background="#1F2937" Padding="8">
+            <StackPanel Orientation="Horizontal">
+                <Button Content="Курсы"    Command="{Binding ShowCoursesCommand}"     Margin="0,0,8,0" Padding="12,4"/>
+                <Button Content="Задания"  Command="{Binding ShowAssignmentsCommand}" Margin="0,0,8,0" Padding="12,4"/>
+                <Button Content="Прогресс" Command="{Binding ShowProgressCommand}"    Padding="12,4"/>
+            </StackPanel>
+        </Border>
+        <ContentControl Content="{Binding CurrentViewModel}"/>
+    </DockPanel>
+</Window>

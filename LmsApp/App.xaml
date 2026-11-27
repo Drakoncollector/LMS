@@ -1,0 +1,41 @@
+<Application x:Class="LmsApp.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:LmsApp.ViewModels"
+             xmlns:views="clr-namespace:LmsApp.Views"
+             xmlns:models="clr-namespace:LmsApp.Models"
+             xmlns:conv="clr-namespace:LmsApp.Converters">
+    <Application.Resources>
+        <conv:ProgressToColorConverter x:Key="ProgressToColor"/>
+        <conv:ProgressToTextConverter  x:Key="ProgressToText"/>
+        <conv:DueDateToStatusConverter x:Key="DueDateToStatus"/>
+        <conv:SubmissionStatusToColorConverter x:Key="SubStatusToColor"/>
+        <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
+
+        <!-- ViewModel-first navigation -->
+        <DataTemplate DataType="{x:Type vm:CoursesViewModel}">    <views:CoursesView/>    </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:AssignmentsViewModel}"><views:AssignmentsView/></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:ProgressViewModel}">   <views:ProgressView/>   </DataTemplate>
+
+        <!-- Course tree / details -->
+        <HierarchicalDataTemplate DataType="{x:Type models:Course}" ItemsSource="{Binding Modules}">
+            <StackPanel>
+                <TextBlock Text="{Binding Title}" FontWeight="Bold"/>
+                <TextBlock Text="{Binding Teacher, StringFormat='РџСЂРµРїРѕРґР°РІР°С‚РµР»СЊ: {0}'}" FontSize="11" Foreground="Gray"/>
+                <TextBlock Text="{Binding Status, StringFormat='РЎС‚Р°С‚СѓСЃ: {0}'}" FontSize="11" Foreground="Gray"/>
+            </StackPanel>
+        </HierarchicalDataTemplate>
+
+        <HierarchicalDataTemplate DataType="{x:Type models:CourseModule}" ItemsSource="{Binding Lessons}">
+            <TextBlock Text="{Binding Title}"/>
+        </HierarchicalDataTemplate>
+
+        <DataTemplate DataType="{x:Type models:Lesson}">
+            <StackPanel>
+                <TextBlock Text="{Binding Title}" FontWeight="Bold"/>
+                <TextBlock Text="{Binding DurationMinutes, StringFormat='Р”Р»РёС‚РµР»СЊРЅРѕСЃС‚СЊ: {0} РјРёРЅ'}" FontSize="11" Foreground="Gray"/>
+                <TextBlock Text="{Binding MaterialType, StringFormat='РўРёРї: {0}'}" FontSize="11" Foreground="Gray"/>
+            </StackPanel>
+        </DataTemplate>
+    </Application.Resources>
+</Application>

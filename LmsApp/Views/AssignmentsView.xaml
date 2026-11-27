@@ -1,0 +1,47 @@
+<UserControl x:Class="LmsApp.Views.AssignmentsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid Margin="8">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="260"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <ListBox Grid.Column="0" ItemsSource="{Binding Assignments}"
+                 SelectedItem="{Binding SelectedAssignment, Mode=TwoWay}">
+            <ListBox.ItemTemplate>
+                <DataTemplate>
+                    <StackPanel>
+                        <TextBlock Text="{Binding Title}" FontWeight="Bold"/>
+                        <TextBlock Text="{Binding DueDate, StringFormat='Срок: dd.MM.yyyy'}"/>
+                    </StackPanel>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+
+        <DockPanel Grid.Column="1" Margin="8,0,0,0">
+            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+                <Button Content="Все"        Command="{Binding SetFilterAllCommand}"          Padding="8,2" Margin="0,0,4,0"/>
+                <Button Content="Сдано"      Command="{Binding SetFilterSubmittedCommand}"    Padding="8,2" Margin="0,0,4,0"/>
+                <Button Content="Просрочено" Command="{Binding SetFilterOverdueCommand}"      Padding="8,2" Margin="0,0,4,0"/>
+                <Button Content="Не сдано"   Command="{Binding SetFilterNotSubmittedCommand}" Padding="8,2"/>
+                <TextBlock Text="{Binding SubmittedCount, StringFormat='Сдано: {0}'}" Margin="16,0,0,0"/>
+                <TextBlock Text="{Binding OverdueCount, StringFormat=' / Просрочено: {0}'}"/>
+                <TextBlock Text="{Binding NotSubmittedCount, StringFormat=' / Не сдано: {0}'}"/>
+            </StackPanel>
+
+            <DataGrid ItemsSource="{Binding RowsView}" AutoGenerateColumns="False" CanUserAddRows="False">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Студент" Binding="{Binding StudentName}" IsReadOnly="True"/>
+                    <DataGridTextColumn Header="Срок"
+                        Binding="{Binding DueDate, Converter={StaticResource DueDateToStatus}}"
+                        IsReadOnly="True"/>
+                    <DataGridTextColumn Header="Статус" Binding="{Binding KindLabel}" IsReadOnly="True"/>
+                    <DataGridTextColumn Header="Балл"
+                        Binding="{Binding ScoreText, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}"/>
+                    <DataGridTextColumn Header="Макс" Binding="{Binding MaxScore}" IsReadOnly="True"/>
+                </DataGrid.Columns>
+            </DataGrid>
+        </DockPanel>
+    </Grid>
+</UserControl>

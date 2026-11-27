@@ -1,0 +1,31 @@
+<UserControl x:Class="LmsApp.Views.ProgressView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid Margin="8">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+        <ComboBox ItemsSource="{Binding Courses}" DisplayMemberPath="Title"
+                  SelectedItem="{Binding SelectedCourse, Mode=TwoWay}"
+                  Width="240" HorizontalAlignment="Left"/>
+
+        <DataGrid Grid.Row="1" ItemsSource="{Binding Rows}" AutoGenerateColumns="False"
+                  CanUserAddRows="False" Margin="0,8,0,0">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Студент" Binding="{Binding StudentName}" IsReadOnly="True"/>
+                <DataGridTextColumn Header="Завершено" Binding="{Binding ProgressText}" IsReadOnly="True"/>
+                <DataGridTemplateColumn Header="Прогресс" Width="220">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <ProgressBar Height="18"
+                                         Value="{Binding CompletedPercent, Mode=OneWay}"
+                                         Foreground="{Binding CompletedPercent, Mode=OneWay, Converter={StaticResource ProgressToColor}}"/>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTextColumn Header="Средний балл" Binding="{Binding AverageText}" IsReadOnly="True"/>
+            </DataGrid.Columns>
+        </DataGrid>
+    </Grid>
+</UserControl>
