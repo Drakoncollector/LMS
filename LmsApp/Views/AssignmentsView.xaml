@@ -3,22 +3,52 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Grid Margin="8">
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="260"/>
+            <ColumnDefinition Width="280"/> <!-- Чуть шире для формы -->
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
 
-        <ListBox Grid.Column="0" ItemsSource="{Binding Assignments}"
-                 SelectedItem="{Binding SelectedAssignment, Mode=TwoWay}">
-            <ListBox.ItemTemplate>
-                <DataTemplate>
-                    <StackPanel>
-                        <TextBlock Text="{Binding Title}" FontWeight="Bold"/>
-                        <TextBlock Text="{Binding DueDate, StringFormat='Срок: dd.MM.yyyy'}"/>
-                    </StackPanel>
-                </DataTemplate>
-            </ListBox.ItemTemplate>
-        </ListBox>
+        <!-- Левая колонка: Форма + Список -->
+        <Grid Grid.Column="0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/> <!-- Форма -->
+                <RowDefinition Height="*"/>    <!-- Список -->
+            </Grid.RowDefinitions>
 
+            <!-- Форма создания -->
+            <GroupBox Header="Новое задание" Margin="0,0,0,8" Padding="4">
+                <StackPanel>
+                    <TextBlock Text="Курс:" Margin="0,2"/>
+                    <ComboBox ItemsSource="{Binding Courses}" DisplayMemberPath="Title"
+                              SelectedItem="{Binding SelectedCourse, Mode=TwoWay}" Margin="0,0,0,4"/>
+                    
+                    <TextBlock Text="Название:" Margin="0,2"/>
+                    <TextBox Text="{Binding NewTitle, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}" Margin="0,0,0,4"/>
+                    
+                    <TextBlock Text="Срок сдачи:" Margin="0,2"/>
+                    <DatePicker SelectedDate="{Binding NewDueDate, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}" Margin="0,0,0,4"/>
+                    
+                    <TextBlock Text="Макс. балл:" Margin="0,2"/>
+                    <TextBox Text="{Binding NewMaxScore, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}" Margin="0,0,0,4"/>
+                    
+                    <Button Content="Создать задание" Command="{Binding AddAssignmentCommand}" Padding="4" Margin="0,4,0,0"/>
+                </StackPanel>
+            </GroupBox>
+
+            <!-- Список заданий -->
+            <ListBox Grid.Row="1" ItemsSource="{Binding Assignments}"
+                     SelectedItem="{Binding SelectedAssignment, Mode=TwoWay}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel>
+                            <TextBlock Text="{Binding Title}" FontWeight="Bold"/>
+                            <TextBlock Text="{Binding DueDate, StringFormat='Срок: dd.MM.yyyy'}"/>
+                        </StackPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Grid>
+
+        <!-- Правая колонка: Таблица сдач -->
         <DockPanel Grid.Column="1" Margin="8,0,0,0">
             <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
                 <Button Content="Все"        Command="{Binding SetFilterAllCommand}"          Padding="8,2" Margin="0,0,4,0"/>

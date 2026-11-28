@@ -7,17 +7,36 @@ using LmsApp.Services;
 
 namespace LmsApp.ViewModels;
 
-public class AssignmentsViewModel : ViewModelBase
+public class AssignmentsViewModel : ViewModelBase, IDataErrorInfo
 {
     public enum FilterMode { All, Submitted, Overdue, NotSubmitted }
 
     private readonly AppRepository _repo;
     private FilterMode _filter = FilterMode.All;
     private Assignment? _selected;
+    
+    // Поля для формы создания задания
+    private Course? _selectedCourse;
+    private string _newTitle = "";
+    private DateTime _newDueDate = DateTime.Today.AddDays(7);
+    private string _newMaxScore = "100";
 
+    public ObservableCollection<Course> Courses => _repo.Courses;
     public ObservableCollection<Assignment> Assignments { get; } = new();
     public ObservableCollection<SubmissionRowViewModel> Rows { get; } = new();
     public ICollectionView RowsView { get; }
+
+    public Course? SelectedCourse
+    {
+        get => _selectedCourse;
+        set
+        {
+            if (SetProperty(ref _selectedCourse, value))
+            {
+                AddAssignmentCommand.RaiseCanExecuteChanged();
+            }
+        }
+    }
 
     public Assignment? SelectedAssignment
     {
@@ -31,10 +50,30 @@ public class AssignmentsViewModel : ViewModelBase
         set { if (SetProperty(ref _filter, value)) { RowsView.Refresh(); UpdateCounts(); } }
     }
 
+    // Свойства формы с вызовом валидации
+    public string NewTitle 
+    { 
+        get => _newTitle; 
+        set { if (SetProperty(ref _newTitle, value)) { OnPropertyChanged(nameof(HasFormErrors)); AddAssignmentCommand.RaiseCanExecuteChanged(); } } 
+    }
+    
+    public DateTime NewDueDate 
+    { 
+        get => _newDueDate; 
+        set { if (SetProperty(ref _newDueDate, value)) { OnPropertyChanged(nameof(HasFormErrors)); AddAssignmentCommand.RaiseCanExecuteChanged(); } } 
+    }
+    
+    public string NewMaxScore 
+    { 
+        get => _newMaxScore; 
+        set { if (SetProperty(ref _newMaxScore, value)) { OnPropertyChanged(nameof(HasFormErrors)); AddAssignmentCommand.RaiseCanExecuteChanged(); } } 
+    }
+
     public RelayCommand SetFilterAllCommand          { get; }
     public RelayCommand SetFilterSubmittedCommand    { get; }
     public RelayCommand SetFilterOverdueCommand      { get; }
     public RelayCommand SetFilterNotSubmittedCommand { get; }
+    public RelayCommand AddAssignmentCommand         { get; }
 
     public int SubmittedCount    { get; private set; }
     public int OverdueCount      { get; private set; }
@@ -59,11 +98,15 @@ public class AssignmentsViewModel : ViewModelBase
         SetFilterSubmittedCommand    = new RelayCommand(() => CurrentFilter = FilterMode.Submitted);
         SetFilterOverdueCommand      = new RelayCommand(() => CurrentFilter = FilterMode.Overdue);
         SetFilterNotSubmittedCommand = new RelayCommand(() => CurrentFilter = FilterMode.NotSubmitted);
+        
+        AddAssignmentCommand = new RelayCommand(AddAssignment, () => !HasFormErrors && SelectedCourse != null);
 
         _repo.Courses.CollectionChanged     += (_, _) => Reload();
         _repo.Enrollments.CollectionChanged += (_, _) => RebuildRows();
         _repo.Students.CollectionChanged    += (_, _) => RebuildRows();
+        
         Reload();
+        SelectedCourse ??= _repo.Courses.FirstOrDefault();
     }
 
     private void Reload()
@@ -73,6 +116,31 @@ public class AssignmentsViewModel : ViewModelBase
             foreach (var a in c.Assignments)
                 Assignments.Add(a);
         SelectedAssignment ??= Assignments.FirstOrDefault();
+    }
+
+    private void AddAssignment()
+    {
+        if (SelectedCourse == null) return;
+
+        var a = new Assignment
+        {
+            CourseId = SelectedCourse.Id,
+            Title = NewTitle.Trim(),
+            DueDate = NewDueDate,
+            MaxScore = int.Parse(NewMaxScore)
+        };
+
+        // Добавляем в модель курса и в локальную коллекцию
+        SelectedCourse.Assignments.Add(a);
+        Assignments.Add(a);
+        
+        // Выделяем новое задание
+        SelectedAssignment = a;
+
+        // Сбрасываем форму
+        NewTitle = ""; 
+        NewDueDate = DateTime.Today.AddDays(7); 
+        NewMaxScore = "100";
     }
 
     private void RebuildRows()
@@ -115,4 +183,30 @@ public class AssignmentsViewModel : ViewModelBase
         OnPropertyChanged(nameof(OverdueCount));
         OnPropertyChanged(nameof(NotSubmittedCount));
     }
+
+    // --- IDataErrorInfo ---
+    public string Error => "";
+    
+    public string this[string column]
+    {
+        get
+        {
+            if (column == nameof(NewTitle) && string.IsNullOrWhiteSpace(NewTitle)) 
+                return "Введите название";
+                
+            if (column == nameof(NewDueDate) && NewDueDate.Date < DateTime.Today) 
+                return "Срок не может быть в прошлом";
+                
+            if (column == nameof(NewMaxScore) && (!int.TryParse(NewMaxScore, out var s) || s <= 0)) 
+                return "Макс. балл должен быть > 0";
+                
+            return "";
+        }
+    }
+
+    // Вспомогательное свойство для блокировки кнопки добавления
+    public bool HasFormErrors => 
+        !string.IsNullOrEmpty(this[nameof(NewTitle)]) || 
+        !string.IsNullOrEmpty(this[nameof(NewDueDate)]) || 
+        !string.IsNullOrEmpty(this[nameof(NewMaxScore)]);
 }
