@@ -1,3 +1,5 @@
+using System.Collections.ObjectModel;
+
 namespace LmsApp.Models;
 public class Enrollment
 {
@@ -5,5 +7,5 @@ public class Enrollment
     public Guid CourseId { get; set; }
     public Guid StudentId { get; set; }
     public DateTime EnrolledAt { get; set; } = DateTime.UtcNow;
-    public List<Guid> CompletedLessonIds { get; set; } = new();
+    public ObservableCollection<Guid> CompletedLessonIds { get; set; } = new();
 }

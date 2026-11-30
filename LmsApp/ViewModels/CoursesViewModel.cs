@@ -16,9 +16,13 @@ public class CoursesViewModel : ViewModelBase, IDataErrorInfo
     private string _newCourseTitle = "", _newCourseTeacher = "";
     private bool _isBusy;
     private CancellationTokenSource? _publishCts;
+    
+    private Student? _selectedEnrolledStudent;
+    private Student? _selectedStudentToEnroll;
 
     public ObservableCollection<Course> Courses => _repo.Courses;
     public ObservableCollection<Student> Students => _repo.Students;
+    public ObservableCollection<Student> EnrolledStudents { get; } = new();
 
     public Course? SelectedCourse
     {
@@ -26,21 +30,43 @@ public class CoursesViewModel : ViewModelBase, IDataErrorInfo
         set
         {
             if (!SetProperty(ref _selectedCourse, value)) return;
-            OnPropertyChanged(nameof(EnrolledStudents));
             AddModuleCommand.RaiseCanExecuteChanged();
             PublishCommand.RaiseCanExecuteChanged();
+            EnrollStudentCommand.RaiseCanExecuteChanged();
+            ToggleLessonCommand.RaiseCanExecuteChanged();
+            RebuildEnrolledStudents();
         }
     }
 
-    public object? SelectedNode { get => _selectedNode; set => SetProperty(ref _selectedNode, value); }
+    public Student? SelectedEnrolledStudent
+    {
+        get => _selectedEnrolledStudent;
+        set
+        {
+            if (SetProperty(ref _selectedEnrolledStudent, value))
+                ToggleLessonCommand.RaiseCanExecuteChanged();
+        }
+    }
 
-    public IEnumerable<Student> EnrolledStudents =>
-        _selectedCourse is null
-            ? Enumerable.Empty<Student>()
-            : _repo.Enrollments
-                .Where(e => e.CourseId == _selectedCourse.Id)
-                .Select(e => _repo.Students.FirstOrDefault(s => s.Id == e.StudentId))
-                .OfType<Student>();
+    public Student? SelectedStudentToEnroll
+    {
+        get => _selectedStudentToEnroll;
+        set
+        {
+            if (SetProperty(ref _selectedStudentToEnroll, value))
+                EnrollStudentCommand.RaiseCanExecuteChanged();
+        }
+    }
+
+    public object? SelectedNode 
+    { 
+        get => _selectedNode; 
+        set 
+        { 
+            if (SetProperty(ref _selectedNode, value)) 
+                ToggleLessonCommand.RaiseCanExecuteChanged(); 
+        } 
+    }
 
     public string NewCourseTitle   { get => _newCourseTitle;   set { SetProperty(ref _newCourseTitle, value);   OnPropertyChanged(nameof(Error)); AddCourseCommand.RaiseCanExecuteChanged(); } }
     public string NewCourseTeacher { get => _newCourseTeacher; set { SetProperty(ref _newCourseTeacher, value); OnPropertyChanged(nameof(Error)); AddCourseCommand.RaiseCanExecuteChanged(); } }
@@ -54,6 +80,7 @@ public class CoursesViewModel : ViewModelBase, IDataErrorInfo
     public AsyncRelayCommand PublishCommand { get; }
     public RelayCommand CancelPublishCommand { get; }
     public AsyncRelayCommand SaveCommand { get; }
+    public RelayCommand ToggleLessonCommand { get; }
 
     public CoursesViewModel(AppRepository repo)
     {
@@ -62,11 +89,25 @@ public class CoursesViewModel : ViewModelBase, IDataErrorInfo
             () => !string.IsNullOrWhiteSpace(NewCourseTitle) && !string.IsNullOrWhiteSpace(NewCourseTeacher));
         AddModuleCommand     = new RelayCommand(AddModule, () => SelectedCourse != null);
         AddLessonCommand     = new RelayCommand(AddLesson, () => SelectedNode is CourseModule);
-        EnrollStudentCommand = new RelayCommand(EnrollStudent, () => SelectedCourse != null);
+        EnrollStudentCommand = new RelayCommand(EnrollStudent, () => SelectedCourse != null && SelectedStudentToEnroll != null);
         PublishCommand       = new AsyncRelayCommand(PublishAsync,
             () => SelectedCourse != null && !IsBusy && SelectedCourse.Status == CourseStatus.Draft);
         CancelPublishCommand = new RelayCommand(() => _publishCts?.Cancel(), () => IsBusy);
         SaveCommand          = new AsyncRelayCommand(SaveAsync);
+        ToggleLessonCommand  = new RelayCommand(ToggleLesson, () => SelectedNode is Lesson && SelectedEnrolledStudent != null && SelectedCourse != null);
+
+        _repo.Enrollments.CollectionChanged += (_, _) => RebuildEnrolledStudents();
+    }
+
+    private void RebuildEnrolledStudents()
+    {
+        EnrolledStudents.Clear();
+        if (SelectedCourse == null) return;
+        foreach (var enr in _repo.Enrollments.Where(e => e.CourseId == SelectedCourse.Id))
+        {
+            var s = _repo.Students.FirstOrDefault(x => x.Id == enr.StudentId);
+            if (s != null) EnrolledStudents.Add(s);
+        }
     }
 
     private void AddCourse()
@@ -102,12 +143,26 @@ public class CoursesViewModel : ViewModelBase, IDataErrorInfo
 
     private void EnrollStudent()
     {
-        if (SelectedCourse is null) return;
-        var candidate = _repo.Students.FirstOrDefault(s =>
-            !_repo.Enrollments.Any(e => e.CourseId == SelectedCourse.Id && e.StudentId == s.Id));
-        if (candidate is null) return;
-        _repo.Enrollments.Add(new Enrollment { CourseId = SelectedCourse.Id, StudentId = candidate.Id });
-        OnPropertyChanged(nameof(EnrolledStudents));
+        if (SelectedCourse is null || SelectedStudentToEnroll is null) return;
+        if (_repo.Enrollments.Any(e => e.CourseId == SelectedCourse.Id && e.StudentId == SelectedStudentToEnroll.Id)) return;
+        
+        _repo.Enrollments.Add(new Enrollment { CourseId = SelectedCourse.Id, StudentId = SelectedStudentToEnroll.Id });
+        SelectedStudentToEnroll = null;
+    }
+
+    private void ToggleLesson()
+    {
+        if (SelectedNode is not Lesson lesson || SelectedEnrolledStudent is null || SelectedCourse is null) return;
+        
+        var enr = _repo.Enrollments.FirstOrDefault(e => e.CourseId == SelectedCourse.Id && e.StudentId == SelectedEnrolledStudent.Id);
+        if (enr is null) return;
+
+        if (enr.CompletedLessonIds.Contains(lesson.Id))
+            enr.CompletedLessonIds.Remove(lesson.Id);
+        else
+            enr.CompletedLessonIds.Add(lesson.Id);
+
+        _ = SaveAsync();
     }
 
     private async Task PublishAsync()

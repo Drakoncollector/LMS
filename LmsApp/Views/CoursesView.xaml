@@ -3,19 +3,19 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Grid>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="280"/>
+            <ColumnDefinition Width="300"/>
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
 
-        <DockPanel Grid.Column="0" Margin="8">
-            <StackPanel DockPanel.Dock="Bottom">
-                <TextBox Text="{Binding NewCourseTitle, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}"
-                         Margin="0,4"/>
-                <TextBox Text="{Binding NewCourseTeacher, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}"
-                         Margin="0,4"/>
-                <Button Content="Добавить курс" Command="{Binding AddCourseCommand}" Padding="8,4"/>
-            </StackPanel>
-            <ListBox ItemsSource="{Binding Courses}"
+        <!-- Левая панель: Курсы, Форма, Студенты -->
+        <Grid Grid.Column="0" Margin="8">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <ListBox Grid.Row="0" ItemsSource="{Binding Courses}"
                      SelectedItem="{Binding SelectedCourse, Mode=TwoWay}">
                 <ListBox.ItemTemplate>
                     <DataTemplate>
@@ -26,8 +26,29 @@
                     </DataTemplate>
                 </ListBox.ItemTemplate>
             </ListBox>
-        </DockPanel>
 
+            <StackPanel Grid.Row="1" Margin="0,8,0,0">
+                <TextBox Text="{Binding NewCourseTitle, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}" Margin="0,4"/>
+                <TextBox Text="{Binding NewCourseTeacher, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}" Margin="0,4"/>
+                <Button Content="Добавить курс" Command="{Binding AddCourseCommand}" Padding="8,4"/>
+            </StackPanel>
+
+            <!-- Блок со студентами -->
+            <GroupBox Grid.Row="2" Header="Студенты курса" Margin="0,8,0,0" Padding="4">
+                <StackPanel>
+                    <TextBlock Text="Записанные (выберите для отметки):" FontSize="11" Foreground="Gray"/>
+                    <ListBox ItemsSource="{Binding EnrolledStudents}" SelectedItem="{Binding SelectedEnrolledStudent}" 
+                             DisplayMemberPath="FullName" Height="80" Margin="0,2,0,4"/>
+                    
+                    <TextBlock Text="Добавить студента:" FontSize="11" Foreground="Gray"/>
+                    <ComboBox ItemsSource="{Binding Students}" SelectedItem="{Binding SelectedStudentToEnroll}" 
+                              DisplayMemberPath="FullName" Margin="0,2,0,4"/>
+                    <Button Content="Записать на курс" Command="{Binding EnrollStudentCommand}" Padding="4"/>
+                </StackPanel>
+            </GroupBox>
+        </Grid>
+
+        <!-- Правая панель: Дерево и детали -->
         <Grid Grid.Column="1" Margin="8">
             <Grid.RowDefinitions>
                 <RowDefinition Height="*"/>
@@ -41,9 +62,13 @@
             <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,8">
                 <Button Content="+ Модуль" Command="{Binding AddModuleCommand}" Padding="8,4" Margin="0,0,8,0"/>
                 <Button Content="+ Урок"   Command="{Binding AddLessonCommand}" Padding="8,4" Margin="0,0,8,0"/>
+                
+                <!-- Новая кнопка для прогресса -->
+                <Button Content="✔ Отметить урок" Command="{Binding ToggleLessonCommand}" Padding="8,4" Margin="0,0,8,0"/>
+                
                 <Button Content="Опубликовать" Command="{Binding PublishCommand}" Padding="8,4"/>
                 <Button Content="Отмена" Command="{Binding CancelPublishCommand}" Padding="8,4" Margin="8,0,0,0"/>
-                <ProgressBar Width="150" Height="14" IsIndeterminate="True" Margin="8,0,0,0"
+                <ProgressBar Width="100" Height="14" IsIndeterminate="True" Margin="8,0,0,0"
                              Visibility="{Binding IsBusy, Converter={StaticResource BooleanToVisibilityConverter}}"/>
             </StackPanel>
 

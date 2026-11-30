@@ -27,6 +27,9 @@ public class ProgressViewModel : ViewModelBase
         SelectedCourse ??= _repo.Courses.FirstOrDefault();
     }
 
+    // Добавлен публичный метод для принудительного обновления
+    public void Refresh() => Rebuild();
+
     private void Rebuild()
     {
         Rows.Clear();
