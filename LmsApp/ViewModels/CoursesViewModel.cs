@@ -34,6 +34,7 @@ public class CoursesViewModel : ViewModelBase, IDataErrorInfo
             PublishCommand.RaiseCanExecuteChanged();
             EnrollStudentCommand.RaiseCanExecuteChanged();
             ToggleLessonCommand.RaiseCanExecuteChanged();
+            DeleteCourseCommand.RaiseCanExecuteChanged(); // Обновляем кнопку удаления
             RebuildEnrolledStudents();
         }
     }
@@ -74,6 +75,7 @@ public class CoursesViewModel : ViewModelBase, IDataErrorInfo
     public bool IsBusy { get => _isBusy; private set { SetProperty(ref _isBusy, value); PublishCommand.RaiseCanExecuteChanged(); CancelPublishCommand.RaiseCanExecuteChanged(); } }
 
     public RelayCommand AddCourseCommand  { get; }
+    public RelayCommand DeleteCourseCommand { get; } // Новая команда
     public RelayCommand AddModuleCommand  { get; }
     public RelayCommand AddLessonCommand  { get; }
     public RelayCommand EnrollStudentCommand { get; }
@@ -87,6 +89,7 @@ public class CoursesViewModel : ViewModelBase, IDataErrorInfo
         _repo = repo;
         AddCourseCommand     = new RelayCommand(AddCourse,
             () => !string.IsNullOrWhiteSpace(NewCourseTitle) && !string.IsNullOrWhiteSpace(NewCourseTeacher));
+        DeleteCourseCommand  = new RelayCommand(DeleteCourse, () => SelectedCourse != null);
         AddModuleCommand     = new RelayCommand(AddModule, () => SelectedCourse != null);
         AddLessonCommand     = new RelayCommand(AddLesson, () => SelectedNode is CourseModule);
         EnrollStudentCommand = new RelayCommand(EnrollStudent, () => SelectedCourse != null && SelectedStudentToEnroll != null);
@@ -116,6 +119,36 @@ public class CoursesViewModel : ViewModelBase, IDataErrorInfo
         _repo.Courses.Add(course);
         SelectedCourse = course;
         NewCourseTitle = ""; NewCourseTeacher = "";
+        _ = SaveAsync();
+    }
+
+    private void DeleteCourse()
+    {
+        if (SelectedCourse is null) return;
+
+        var result = MessageBox.Show($"Вы уверены, что хотите удалить курс '{SelectedCourse.Title}' и все связанные с ним данные?", 
+                                     "Подтверждение удаления", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+        
+        if (result != MessageBoxResult.Yes) return;
+
+        var courseToDelete = SelectedCourse;
+
+        // 1. Удаляем сдачи заданий этого курса
+        var assignmentIds = courseToDelete.Assignments.Select(a => a.Id).ToHashSet();
+        var submissionsToRemove = _repo.Submissions.Where(s => assignmentIds.Contains(s.AssignmentId)).ToList();
+        foreach (var sub in submissionsToRemove)
+            _repo.Submissions.Remove(sub);
+
+        // 2. Удаляем записи на курс (enrollments)
+        var enrollmentsToRemove = _repo.Enrollments.Where(e => e.CourseId == courseToDelete.Id).ToList();
+        foreach (var enr in enrollmentsToRemove)
+            _repo.Enrollments.Remove(enr);
+
+        // 3. Удаляем сам курс
+        _repo.Courses.Remove(courseToDelete);
+
+        SelectedCourse = null;
+        _ = SaveAsync();
     }
 
     private void AddModule()
@@ -127,6 +160,7 @@ public class CoursesViewModel : ViewModelBase, IDataErrorInfo
         };
         SelectedCourse.Modules.Add(m);
         SelectedNode = m;
+        _ = SaveAsync();
     }
 
     private void AddLesson()
@@ -139,6 +173,7 @@ public class CoursesViewModel : ViewModelBase, IDataErrorInfo
         };
         m.Lessons.Add(l);
         SelectedNode = l;
+        _ = SaveAsync();
     }
 
     private void EnrollStudent()
@@ -148,6 +183,7 @@ public class CoursesViewModel : ViewModelBase, IDataErrorInfo
         
         _repo.Enrollments.Add(new Enrollment { CourseId = SelectedCourse.Id, StudentId = SelectedStudentToEnroll.Id });
         SelectedStudentToEnroll = null;
+        _ = SaveAsync();
     }
 
     private void ToggleLesson()

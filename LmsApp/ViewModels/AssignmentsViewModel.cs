@@ -15,7 +15,6 @@ public class AssignmentsViewModel : ViewModelBase, IDataErrorInfo
     private FilterMode _filter = FilterMode.All;
     private Assignment? _selected;
     
-    // Поля для формы создания задания
     private Course? _selectedCourse;
     private string _newTitle = "";
     private DateTime _newDueDate = DateTime.Today.AddDays(7);
@@ -32,9 +31,7 @@ public class AssignmentsViewModel : ViewModelBase, IDataErrorInfo
         set
         {
             if (SetProperty(ref _selectedCourse, value))
-            {
                 AddAssignmentCommand.RaiseCanExecuteChanged();
-            }
         }
     }
 
@@ -50,7 +47,6 @@ public class AssignmentsViewModel : ViewModelBase, IDataErrorInfo
         set { if (SetProperty(ref _filter, value)) { RowsView.Refresh(); UpdateCounts(); } }
     }
 
-    // Свойства формы с вызовом валидации
     public string NewTitle 
     { 
         get => _newTitle; 
@@ -85,8 +81,7 @@ public class AssignmentsViewModel : ViewModelBase, IDataErrorInfo
 
         RowsView = CollectionViewSource.GetDefaultView(Rows);
         RowsView.Filter = FilterRow;
-        RowsView.SortDescriptions.Add(
-            new SortDescription(nameof(SubmissionRowViewModel.DueDate), ListSortDirection.Ascending));
+        RowsView.SortDescriptions.Add(new SortDescription(nameof(SubmissionRowViewModel.DueDate), ListSortDirection.Ascending));
 
         if (RowsView is ICollectionViewLiveShaping live)
         {
@@ -98,8 +93,7 @@ public class AssignmentsViewModel : ViewModelBase, IDataErrorInfo
         SetFilterSubmittedCommand    = new RelayCommand(() => CurrentFilter = FilterMode.Submitted);
         SetFilterOverdueCommand      = new RelayCommand(() => CurrentFilter = FilterMode.Overdue);
         SetFilterNotSubmittedCommand = new RelayCommand(() => CurrentFilter = FilterMode.NotSubmitted);
-        
-        AddAssignmentCommand = new RelayCommand(AddAssignment, () => !HasFormErrors && SelectedCourse != null);
+        AddAssignmentCommand         = new RelayCommand(AddAssignment, () => !HasFormErrors && SelectedCourse != null);
 
         _repo.Courses.CollectionChanged     += (_, _) => Reload();
         _repo.Enrollments.CollectionChanged += (_, _) => RebuildRows();
@@ -130,27 +124,16 @@ public class AssignmentsViewModel : ViewModelBase, IDataErrorInfo
             MaxScore = int.Parse(NewMaxScore)
         };
 
-        // Добавляем в модель курса и в локальную коллекцию
         SelectedCourse.Assignments.Add(a);
         Assignments.Add(a);
-        
-        // Выделяем новое задание
         SelectedAssignment = a;
 
-        // Сбрасываем форму
         NewTitle = ""; 
         NewDueDate = DateTime.Today.AddDays(7); 
         NewMaxScore = "100";
 
         _ = SaveAsync(); 
     }
-
-    private async Task SaveAsync()
-    {
-        try { await _repo.SaveAllAsync(); }
-        catch (Exception ex) { System.Windows.MessageBox.Show("Ошибка сохранения: " + ex.Message); }
-    }
-
 
     private void RebuildRows()
     {
@@ -193,7 +176,12 @@ public class AssignmentsViewModel : ViewModelBase, IDataErrorInfo
         OnPropertyChanged(nameof(NotSubmittedCount));
     }
 
-    // --- IDataErrorInfo ---
+    private async Task SaveAsync()
+    {
+        try { await _repo.SaveAllAsync(); }
+        catch (Exception ex) { System.Windows.MessageBox.Show("Ошибка сохранения: " + ex.Message); }
+    }
+
     public string Error => "";
     
     public string this[string column]
@@ -202,18 +190,14 @@ public class AssignmentsViewModel : ViewModelBase, IDataErrorInfo
         {
             if (column == nameof(NewTitle) && string.IsNullOrWhiteSpace(NewTitle)) 
                 return "Введите название";
-                
             if (column == nameof(NewDueDate) && NewDueDate.Date < DateTime.Today) 
                 return "Срок не может быть в прошлом";
-                
             if (column == nameof(NewMaxScore) && (!int.TryParse(NewMaxScore, out var s) || s <= 0)) 
                 return "Макс. балл должен быть > 0";
-                
             return "";
         }
     }
 
-    // Вспомогательное свойство для блокировки кнопки добавления
     public bool HasFormErrors => 
         !string.IsNullOrEmpty(this[nameof(NewTitle)]) || 
         !string.IsNullOrEmpty(this[nameof(NewDueDate)]) || 

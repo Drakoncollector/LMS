@@ -30,7 +30,17 @@
             <StackPanel Grid.Row="1" Margin="0,8,0,0">
                 <TextBox Text="{Binding NewCourseTitle, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}" Margin="0,4"/>
                 <TextBox Text="{Binding NewCourseTeacher, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}" Margin="0,4"/>
-                <Button Content="Добавить курс" Command="{Binding AddCourseCommand}" Padding="8,4"/>
+                
+                <!-- Кнопки добавления и удаления -->
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <Button Content="Добавить курс" Command="{Binding AddCourseCommand}" Padding="8,4" Margin="0,0,4,0"/>
+                    <Button Grid.Column="1" Content="Удалить" Command="{Binding DeleteCourseCommand}" 
+                            Padding="8,4" Background="#EF4444" ToolTip="Удалить выбранный курс"/>
+                </Grid>
             </StackPanel>
 
             <!-- Блок со студентами -->
@@ -62,10 +72,7 @@
             <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,8">
                 <Button Content="+ Модуль" Command="{Binding AddModuleCommand}" Padding="8,4" Margin="0,0,8,0"/>
                 <Button Content="+ Урок"   Command="{Binding AddLessonCommand}" Padding="8,4" Margin="0,0,8,0"/>
-                
-                <!-- Новая кнопка для прогресса -->
                 <Button Content="✔ Отметить урок" Command="{Binding ToggleLessonCommand}" Padding="8,4" Margin="0,0,8,0"/>
-                
                 <Button Content="Опубликовать" Command="{Binding PublishCommand}" Padding="8,4"/>
                 <Button Content="Отмена" Command="{Binding CancelPublishCommand}" Padding="8,4" Margin="8,0,0,0"/>
                 <ProgressBar Width="100" Height="14" IsIndeterminate="True" Margin="8,0,0,0"
