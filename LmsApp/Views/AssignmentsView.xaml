@@ -3,18 +3,16 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Grid Margin="8">
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="280"/> <!-- Чуть шире для формы -->
+            <ColumnDefinition Width="280"/>
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
 
-        <!-- Левая колонка: Форма + Список -->
         <Grid Grid.Column="0">
             <Grid.RowDefinitions>
-                <RowDefinition Height="Auto"/> <!-- Форма -->
-                <RowDefinition Height="*"/>    <!-- Список -->
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
 
-            <!-- Форма создания -->
             <GroupBox Header="Новое задание" Margin="0,0,0,8" Padding="4">
                 <StackPanel>
                     <TextBlock Text="Курс:" Margin="0,2"/>
@@ -34,7 +32,6 @@
                 </StackPanel>
             </GroupBox>
 
-            <!-- Список заданий -->
             <ListBox Grid.Row="1" ItemsSource="{Binding Assignments}"
                      SelectedItem="{Binding SelectedAssignment, Mode=TwoWay}">
                 <ListBox.ItemTemplate>
@@ -48,7 +45,6 @@
             </ListBox>
         </Grid>
 
-        <!-- Правая колонка: Таблица сдач -->
         <DockPanel Grid.Column="1" Margin="8,0,0,0">
             <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
                 <Button Content="Все"        Command="{Binding SetFilterAllCommand}"          Padding="8,2" Margin="0,0,4,0"/>
@@ -62,14 +58,18 @@
 
             <DataGrid ItemsSource="{Binding RowsView}" AutoGenerateColumns="False" CanUserAddRows="False">
                 <DataGrid.Columns>
-                    <DataGridTextColumn Header="Студент" Binding="{Binding StudentName}" IsReadOnly="True"/>
+                    <DataGridTextColumn Header="Студент" Binding="{Binding StudentName}" IsReadOnly="True" Width="150"/>
                     <DataGridTextColumn Header="Срок"
                         Binding="{Binding DueDate, Converter={StaticResource DueDateToStatus}}"
-                        IsReadOnly="True"/>
-                    <DataGridTextColumn Header="Статус" Binding="{Binding KindLabel}" IsReadOnly="True"/>
+                        IsReadOnly="True" Width="120"/>
+                    <DataGridTextColumn Header="Статус" Binding="{Binding KindLabel}" IsReadOnly="True" Width="100"/>
                     <DataGridTextColumn Header="Балл"
-                        Binding="{Binding ScoreText, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}"/>
-                    <DataGridTextColumn Header="Макс" Binding="{Binding MaxScore}" IsReadOnly="True"/>
+                        Binding="{Binding ScoreText, UpdateSourceTrigger=PropertyChanged, ValidatesOnDataErrors=True}" Width="60"/>
+                    <DataGridTextColumn Header="Макс" Binding="{Binding MaxScore}" IsReadOnly="True" Width="60"/>
+                    
+                    <!-- Новая колонка для комментария -->
+                    <DataGridTextColumn Header="Комментарий" 
+                        Binding="{Binding CommentText, UpdateSourceTrigger=LostFocus}" Width="*"/>
                 </DataGrid.Columns>
             </DataGrid>
         </DockPanel>
