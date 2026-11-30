@@ -141,7 +141,16 @@ public class AssignmentsViewModel : ViewModelBase, IDataErrorInfo
         NewTitle = ""; 
         NewDueDate = DateTime.Today.AddDays(7); 
         NewMaxScore = "100";
+
+        _ = SaveAsync(); 
     }
+
+    private async Task SaveAsync()
+    {
+        try { await _repo.SaveAllAsync(); }
+        catch (Exception ex) { System.Windows.MessageBox.Show("Ошибка сохранения: " + ex.Message); }
+    }
+
 
     private void RebuildRows()
     {
