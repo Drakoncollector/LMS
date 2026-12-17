@@ -5,6 +5,8 @@ namespace LmsApp.Services;
 
 public class AppRepository
 {
+    public event Action? DataChanged;
+    public void NotifyDataChanged() => DataChanged?.Invoke();
     private readonly DataService _data;
     public ObservableCollection<Course> Courses { get; } = new();
     public ObservableCollection<Student> Students { get; } = new();
@@ -20,12 +22,19 @@ public class AppRepository
         var e  = await _data.LoadAsync<List<Enrollment>>("enrollments.json", ct);
         var sb = await _data.LoadAsync<List<Submission>>("submissions.json", ct);
 
-        if (c.Count == 0) SeedDemo(c, s, e, sb);
+        bool seeded = false;
+        if (c.Count == 0)
+        {
+            SeedDemo(c, s, e, sb);
+            seeded = true;
+        }
 
         Replace(Courses, c);
         Replace(Students, s);
         Replace(Enrollments, e);
         Replace(Submissions, sb);
+        if (seeded)
+            await SaveAllAsync(ct);
     }
 
     public async Task SaveAllAsync(CancellationToken ct = default)

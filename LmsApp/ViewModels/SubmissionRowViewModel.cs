@@ -1,3 +1,4 @@
+using System.Windows;
 using System.ComponentModel;
 using LmsApp.Infrastructure;
 using LmsApp.Models;
@@ -104,8 +105,13 @@ public class SubmissionRowViewModel : ViewModelBase, IDataErrorInfo
 
         OnPropertyChanged(nameof(Kind));
         OnPropertyChanged(nameof(KindLabel));
+        _repo.NotifyDataChanged();
 
-        try { await _repo.SaveAllAsync(); } catch { }
+        try { await _repo.SaveAllAsync(); } catch (Exception ex)
+{
+    MessageBox.Show("Ошибка сохранения: " + ex.Message,
+                    "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
+}
     }
 
     public string Error => "";

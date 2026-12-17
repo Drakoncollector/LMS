@@ -38,10 +38,12 @@ public class DataService
             await using var fs = File.OpenRead(path);
             return await JsonSerializer.DeserializeAsync<T>(fs, Options, ct) ?? new T();
         }
-        catch
+        catch (Exception ex)
         {
             try { File.Copy(path, path + ".bad", true); } catch { }
-            return new T();
+            throw new IOException(
+                $"Ошибка чтения файла {fileName}. Повреждённая копия сохранена как {fileName}.bad",
+                ex);
         }
     }
 }

@@ -196,6 +196,7 @@ public class CoursesViewModel : ViewModelBase, IDataErrorInfo
         if (enr.CompletedLessonIds.Contains(lesson.Id))
             enr.CompletedLessonIds.Remove(lesson.Id);
         else
+            _repo.NotifyDataChanged();
             enr.CompletedLessonIds.Add(lesson.Id);
 
         _ = SaveAsync();

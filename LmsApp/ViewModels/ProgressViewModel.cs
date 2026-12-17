@@ -24,6 +24,7 @@ public class ProgressViewModel : ViewModelBase
         _repo = repo;
         _repo.Enrollments.CollectionChanged += (_, _) => Rebuild();
         _repo.Submissions.CollectionChanged += (_, _) => Rebuild();
+        _repo.DataChanged += Rebuild;
         SelectedCourse ??= _repo.Courses.FirstOrDefault();
     }
 
